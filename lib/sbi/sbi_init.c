@@ -82,6 +82,7 @@ static void sbi_boot_print_general(struct sbi_scratch *scratch)
 		return;
 
 	/* Platform details */
+	sbi_printf("FWCRVC: stage-2 misaligned redirect (sbi-keep 25b14da6 + sbi-crvc-apply.py)\n");
 	sbi_printf("Platform Name             : %s\n",
 		   sbi_platform_name(plat));
 	sbi_platform_get_features_str(plat, str, sizeof(str));
