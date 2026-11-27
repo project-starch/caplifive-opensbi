@@ -33,11 +33,12 @@ union reg_data {
  */
 static unsigned long crvc_redirects, crvc_u_emulations;
 
-static void crvc_report(unsigned long n)
+/* One line per redirect, carrying both counts. Emulations are only counted: a line in the middle of
+ * a timed stage could splice into the program's own console lines. A redirect kills its process,
+ * so a redirect line inside a stage marks a stage that failed anyway. */
+static void crvc_report(void)
 {
-	if (n && !(n & (n - 1)))
-		sbi_printf("FWCRVC redirect=%lu emulate-u=%lu\n", crvc_redirects,
-			   crvc_u_emulations);
+	sbi_printf("FWCRVC redirect=%lu emulate-u=%lu\n", crvc_redirects, crvc_u_emulations);
 }
 
 static bool crvc_from_u(struct sbi_trap_regs *regs)
@@ -74,7 +75,7 @@ static bool crvc_decoded(struct sbi_trap_regs *regs, ulong insn, ulong tinst)
 static void crvc_count_emulation(struct sbi_trap_regs *regs)
 {
 	if (crvc_from_u(regs))
-		crvc_report(++crvc_u_emulations);
+		crvc_u_emulations++;
 }
 
 static ulong sbi_misaligned_tinst_fixup(ulong orig_tinst, ulong new_tinst,
@@ -126,7 +127,8 @@ int sbi_misaligned_load_handler(ulong addr, ulong tval2, ulong tinst,
 		uptrap.tval2 = tval2;
 		uptrap.tinst = tinst;
 		uptrap.gva   = sbi_regs_gva(regs);
-		crvc_report(++crvc_redirects);
+		crvc_redirects++;
+		crvc_report();
 		return sbi_trap_redirect(regs, &uptrap);
 	}
 
@@ -263,7 +265,8 @@ int sbi_misaligned_store_handler(ulong addr, ulong tval2, ulong tinst,
 		uptrap.tval2 = tval2;
 		uptrap.tinst = tinst;
 		uptrap.gva   = sbi_regs_gva(regs);
-		crvc_report(++crvc_redirects);
+		crvc_redirects++;
+		crvc_report();
 		return sbi_trap_redirect(regs, &uptrap);
 	}
 
