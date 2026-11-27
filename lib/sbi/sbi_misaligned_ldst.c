@@ -53,18 +53,22 @@ static bool crvc_decoded(struct sbi_trap_regs *regs, ulong insn, ulong tinst)
 {
 	ulong root, q, f3;
 
+	/* The privilege and the slot first, the CSR last: an ordinary misaligned trap never reads srevroot. */
 	if (!crvc_from_u(regs))
 		return false;
+	if (tinst & 0x1) {	/* transformed: a 16-bit original's slot is unknown, so it is redirected */
+		if (tinst & 0x2)
+			return false;
+	} else {
+		if ((insn & 3) == 3)
+			return false;
+		q  = insn & 3;
+		f3 = (insn >> 13) & 7;
+		if (!(q != 1 && (f3 == 1 || f3 == 5)))
+			return false;
+	}
 	root = csr_read(0x5c1);
-	if (!(root & 1) || !(root >> 12))
-		return false;
-	if (tinst & 0x1)	/* a transformed instruction: a 16-bit one's slot is unknown, so redirect */
-		return !(tinst & 0x2);
-	if ((insn & 3) == 3)
-		return false;
-	q  = insn & 3;
-	f3 = (insn >> 13) & 7;
-	return q != 1 && (f3 == 1 || f3 == 5);
+	return (root & 1) && (root >> 12);
 }
 
 static void crvc_count_emulation(struct sbi_trap_regs *regs)
